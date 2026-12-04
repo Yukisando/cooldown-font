@@ -267,6 +267,32 @@ def add_ui_symbols(font):
         for a, b in zip(seq, seq[1:]):
             append_contour(g, *capsule(a, b, width or w))
 
+    def outline(g, pts, width):
+        """A convex closed shape stroked as ONE ring (round outer corners, clean inner ones), so corners have no
+        overlapping caps poking out, as separate capsules did at the backspace's point."""
+        if area(pts) < 0:
+            pts = pts[::-1]                          # counter-clockwise: outward normal is on the right
+        r, n = width / 2, len(pts)
+        def normal(a, b):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            l = math.hypot(dx, dy)
+            return dy / l, -dx / l
+        outer, inner = [], []
+        for i in range(n):
+            v, n1, n2 = pts[i], normal(pts[i - 1], pts[i]), normal(pts[i], pts[(i + 1) % n])
+            a0, a1 = math.atan2(n1[1], n1[0]), math.atan2(n2[1], n2[0])
+            while a1 < a0:
+                a1 += 2 * math.pi
+            outer.append(((v[0] + n1[0] * r, v[1] + n1[1] * r), True))
+            outer += arc(v[0], v[1], r, a0, a1, segs=2)
+            k = 1 + n1[0] * n2[0] + n1[1] * n2[1]
+            inner.append(((v[0] - (n1[0] + n2[0]) * r / k, v[1] - (n1[1] + n2[1]) * r / k), True))
+        for ring, outside in ((outer, True), (inner[::-1], False)):
+            ps, on = [p for p, _ in ring], [o for _, o in ring]
+            if (area(ps) > 0) != ((sign > 0) == outside):
+                ps, on = ps[::-1], on[::-1]
+            append_contour(g, ps, on)
+
     def shift_pts(top, wing, foot):
         return [(380, top), (660, wing), (505, wing), (505, foot), (255, foot), (255, wing), (100, wing)]
 
@@ -295,7 +321,7 @@ def add_ui_symbols(font):
 
     def erase(g, mirror=False):
         m = (lambda p: (980 - p[0], p[1])) if mirror else (lambda p: p)
-        strokes(g, [m(p) for p in [(100, 380), (320, 640), (880, 640), (880, 120), (320, 120)]], closed=True)
+        outline(g, [m(p) for p in [(100, 380), (320, 640), (880, 640), (880, 120), (320, 120)]], w)
         strokes(g, [m((520, 290)), m((700, 470))])
         strokes(g, [m((520, 470)), m((700, 290))])
 
