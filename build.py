@@ -8,6 +8,8 @@ Writes fonts/Cooldown-Lab.ttf and .woff2
 Fixed changes on top of Comfortaa:
   - more letter and word spacing (easier for dyslexic readers)
   - a snowflake glyph on U+2744 / U+2745 / U+2746
+  - keyboard symbols drawn in the same rounded stroke: shift ⇧ ⬆ ⇪, backspace ⌫, delete ⌦,
+    return ⏎ ↵, tab ⇥ (Keywee's keyboard and key panels)
   - ss02: i/j tittles and punctuation dots become little snowflakes (on/off)
   - ss03: d and q end in a rounded foot like the l (on/off, off by default)
 
@@ -37,7 +39,7 @@ from fontTools.varLib import instancer
 from fontTools.varLib.featureVars import addFeatureVariations
 
 FAMILY = "Cooldown Sans"
-VERSION = 1.7
+VERSION = 1.8
 DESIGNER = "Nathan de Castro (ColdSnap)"
 VENDOR = "CSNP"
 OUT_NAME = "Cooldown-Lab"
@@ -242,6 +244,77 @@ def add_snowflake(font):
         if t.isUnicode():
             for cp in (0x2744, 0x2745, 0x2746):
                 t.cmap[cp] = "uni2744"
+
+
+# -------------------------------------------------------- keyboard symbols
+def _poly_contour(pts, sign):
+    """A filled polygon wound the same way as the capsules, so the overlap fills instead of cancelling."""
+    if (area(pts) > 0) != (sign > 0):
+        pts = pts[::-1]
+    return pts, [True] * len(pts)
+
+
+def add_ui_symbols(font):
+    """Keyboard symbols as rounded strokes of the font's own stem, like its arrows."""
+    stem = font["glyf"]["I"].xMax - font["glyf"]["I"].xMin
+    w = stem * 0.72
+    sign = area(capsule((0, 0), (100, 0), w)[0])
+
+    def strokes(g, pts, closed=False):
+        seq = pts + ([pts[0]] if closed else [])
+        for a, b in zip(seq, seq[1:]):
+            append_contour(g, *capsule(a, b, w))
+
+    def shift_pts(top, wing, foot):
+        return [(380, top), (640, wing), (495, wing), (495, foot), (265, foot), (265, wing), (120, wing)]
+
+    def glyph(name, cps, draw):
+        g = empty_glyph()
+        draw(g)
+        xs = [x for x, _ in g.coordinates]
+        adv = round(max(xs) + min(xs))          # same margin both sides
+        add_glyph(font, name, g, (adv, 0))
+        for t in font["cmap"].tables:
+            if t.isUnicode():
+                for cp in cps:
+                    t.cmap[cp] = name
+
+    def shift_outline(g):
+        strokes(g, shift_pts(690, 400, 90), closed=True)
+
+    def shift_filled(g, top=690, wing=400, foot=90):
+        pts = shift_pts(top, wing, foot)
+        append_contour(g, *_poly_contour(pts, sign))
+        strokes(g, pts, closed=True)
+
+    def caps_lock(g):
+        shift_filled(g, 700, 450, 250)
+        strokes(g, [(265, 90), (495, 90)])
+
+    def erase(g, mirror=False):
+        m = (lambda p: (980 - p[0], p[1])) if mirror else (lambda p: p)
+        strokes(g, [m(p) for p in [(100, 380), (320, 640), (880, 640), (880, 120), (320, 120)]], closed=True)
+        strokes(g, [m((520, 290)), m((700, 470))])
+        strokes(g, [m((520, 470)), m((700, 290))])
+
+    def ret(g):
+        strokes(g, [(720, 650), (720, 340), (140, 340)])
+        strokes(g, [(140, 340), (310, 510)])
+        strokes(g, [(140, 340), (310, 170)])
+
+    def tab(g):
+        strokes(g, [(100, 380), (640, 380)])
+        strokes(g, [(640, 380), (470, 550)])
+        strokes(g, [(640, 380), (470, 210)])
+        strokes(g, [(760, 580), (760, 180)])
+
+    glyph("uni21E7", [0x21E7], shift_outline)
+    glyph("uni2B06", [0x2B06], shift_filled)
+    glyph("uni21EA", [0x21EA], caps_lock)
+    glyph("uni232B", [0x232B], erase)
+    glyph("uni2326", [0x2326], lambda g: erase(g, True))
+    glyph("uni23CE", [0x23CE, 0x21B5], ret)
+    glyph("uni21E5", [0x21E5], tab)
 
 
 # --------------------------------------------------------------- x-height
@@ -582,6 +655,7 @@ def prepared(wght):
             g.program.fromBytecode(b"")
     add_tail_alternates(font)
     add_snowflake(font)
+    add_ui_symbols(font)
     return font
 
 
