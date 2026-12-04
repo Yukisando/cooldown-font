@@ -260,13 +260,15 @@ def add_ui_symbols(font):
     w = stem * 0.72
     sign = area(capsule((0, 0), (100, 0), w)[0])
 
-    def strokes(g, pts, closed=False):
+    fat = stem * 1.0                 # shift and return: plumper, like Cooldown's round letters
+
+    def strokes(g, pts, closed=False, width=None):
         seq = pts + ([pts[0]] if closed else [])
         for a, b in zip(seq, seq[1:]):
-            append_contour(g, *capsule(a, b, w))
+            append_contour(g, *capsule(a, b, width or w))
 
     def shift_pts(top, wing, foot):
-        return [(380, top), (640, wing), (495, wing), (495, foot), (265, foot), (265, wing), (120, wing)]
+        return [(380, top), (660, wing), (505, wing), (505, foot), (255, foot), (255, wing), (100, wing)]
 
     def glyph(name, cps, draw):
         g = empty_glyph()
@@ -280,16 +282,16 @@ def add_ui_symbols(font):
                     t.cmap[cp] = name
 
     def shift_outline(g):
-        strokes(g, shift_pts(690, 400, 90), closed=True)
+        strokes(g, shift_pts(670, 390, 100), closed=True, width=fat)
 
-    def shift_filled(g, top=690, wing=400, foot=90):
+    def shift_filled(g, top=670, wing=390, foot=100):
         pts = shift_pts(top, wing, foot)
         append_contour(g, *_poly_contour(pts, sign))
-        strokes(g, pts, closed=True)
+        strokes(g, pts, closed=True, width=fat)
 
     def caps_lock(g):
-        shift_filled(g, 700, 450, 250)
-        strokes(g, [(265, 90), (495, 90)])
+        shift_filled(g, 690, 440, 260)
+        strokes(g, [(255, 90), (505, 90)], width=fat)
 
     def erase(g, mirror=False):
         m = (lambda p: (980 - p[0], p[1])) if mirror else (lambda p: p)
@@ -298,9 +300,12 @@ def add_ui_symbols(font):
         strokes(g, [m((520, 470)), m((700, 290))])
 
     def ret(g):
-        strokes(g, [(720, 650), (720, 340), (140, 340)])
-        strokes(g, [(140, 340), (310, 510)])
-        strokes(g, [(140, 340), (310, 170)])
+        # down, a round bend, then left into a short plump arrowhead
+        r = 150
+        bend = [(720 - r + r * math.cos(math.pi / 2 * i / 6), 340 + r - r * math.sin(math.pi / 2 * i / 6)) for i in range(7)]
+        strokes(g, [(720, 640)] + bend + [(150, 340)], width=fat)
+        strokes(g, [(150, 340), (300, 490)], width=fat)
+        strokes(g, [(150, 340), (300, 190)], width=fat)
 
     def tab(g):
         strokes(g, [(100, 380), (640, 380)])
