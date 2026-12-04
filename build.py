@@ -261,6 +261,7 @@ def add_ui_symbols(font):
     sign = area(capsule((0, 0), (100, 0), w)[0])
 
     fat = stem * 1.0                 # shift and return: plumper, like Cooldown's round letters
+    slim = stem * 0.8                # shift and caps lock: rounded but lighter (Nathan, 2026-12-04)
 
     def strokes(g, pts, closed=False, width=None):
         seq = pts + ([pts[0]] if closed else [])
@@ -308,16 +309,16 @@ def add_ui_symbols(font):
                     t.cmap[cp] = name
 
     def shift_outline(g):
-        strokes(g, shift_pts(670, 390, 100), closed=True, width=fat)
+        strokes(g, shift_pts(670, 390, 100), closed=True, width=slim)
 
     def shift_filled(g, top=670, wing=390, foot=100):
         pts = shift_pts(top, wing, foot)
         append_contour(g, *_poly_contour(pts, sign))
-        strokes(g, pts, closed=True, width=fat)
+        strokes(g, pts, closed=True, width=slim)
 
     def caps_lock(g):
         shift_filled(g, 690, 440, 260)
-        strokes(g, [(255, 90), (505, 90)], width=fat)
+        strokes(g, [(255, 90), (505, 90)], width=slim)
 
     def erase(g, mirror=False):
         m = (lambda p: (980 - p[0], p[1])) if mirror else (lambda p: p)
