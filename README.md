@@ -42,6 +42,29 @@ Install `fonts/Cooldown-Lab.ttf` to use it on Windows or macOS. Animating
 | `index.html`, `lab/` | Playground with sliders and switches (serve the folder, e.g. `python -m http.server`) |
 | `build.py` | Builds the font from `src/` (`pip install fonttools brotli`, then `python build.py`) |
 
+## Frostbit, the pixel cut
+
+**Frostbit** (frostbite + 8-bit) is Cooldown Sans redrawn by hand on a pixel grid, for retro
+screens: old LCDs, green-screen terminals, pocket organisers.
+
+- **Cracked ice:** the crossbars of A, H, e, f and t break and step down a pixel.
+- **Our icons inside:** 42 pixel pictos (phone, mail, calendar, weather, battery, play…) on the
+  same grid, at U+E000 and up, and on their standard symbols where one exists (☎ ✉ ♥ ☀ ❄ ▶ ✓).
+- **Tails on d and q** (`ss03`), as in Cooldown Sans, for dyslexic readers.
+- **Wobble** (`ss01`): letters step up and down one pixel in turn.
+- Latin with accents for French, German, Spanish, Polish, Czech and more. One pixel is 100 units:
+  crisp at sizes that are multiples of 10 px.
+
+```css
+@font-face { font-family: "Frostbit"; src: url("Frostbit-Regular.woff2") format("woff2"); }
+.screen { font-family: "Frostbit", monospace; font-size: 30px; }  /* 3 px per pixel */
+.screen .title { font-feature-settings: "ss01" 1; }              /* wobble */
+```
+
+Glyphs are drawn as text in `frostbit/glyphs.txt` and `frostbit/pictos.txt`; `python frostbit/build.py`
+builds `fonts/Frostbit-Regular.ttf` and `.woff2` and refreshes `frostbit/preview.html` (open it
+as a file: LCD and CRT screens, every glyph, every picto).
+
 ## License
 
 - **The font** (`fonts/`, `src/`) is under the [SIL Open Font License 1.1](OFL.txt), with
